@@ -1,0 +1,43 @@
+int latchPin = 2;   // ST_CP
+int clockPin = 4;   // SH_CP
+int dataPin  = 3;   // DS
+
+const byte buttonPin = 7;   
+unsigned int delay_step_ms = 400; 
+
+bool isRunning = false;   
+int lastBtn = HIGH;
+
+void setup() {
+  pinMode(dataPin,  OUTPUT);
+  pinMode(clockPin, OUTPUT);
+  pinMode(latchPin, OUTPUT);
+  pinMode(buttonPin, INPUT_PULLUP);
+
+  kirimByte(0x00); 
+  Serial.begin(9600);
+}
+
+void loop() {
+  int nowBtn = digitalRead(buttonPin);
+  if (lastBtn == HIGH && nowBtn == LOW) {
+    isRunning = true;  
+  }
+  lastBtn = nowBtn;
+
+  if (isRunning) {
+    for (byte i = 0; i < 8; i++) {
+      byte pattern = 0xFF << (7 - i);
+      kirimByte(pattern);
+      delay(delay_step_ms);
+    }
+    isRunning = false;   
+    kirimByte(0x00);     
+  }
+}
+
+void kirimByte(byte data) {
+  digitalWrite(latchPin, LOW);
+  shiftOut(dataPin, clockPin, LSBFIRST, data);
+  digitalWrite(latchPin, HIGH);
+}
